@@ -475,7 +475,7 @@ function ns.Build()
     local tools = CreateFrame("Frame", nil, header)
     W.tools = tools
     tools:SetPoint("RIGHT", -2, 0)
-    tools:SetSize(18 * 3 + 4, HEADER_H)
+    tools:SetSize(18 * 4 + 6, HEADER_H)
     local gear = iconButton(tools, "S", "Settings", function(self) openMenu(self) end,
         "Interface\\Buttons\\UI-OptionsButton", 15)
     gear:SetPoint("RIGHT", 0, 0)
@@ -484,6 +484,11 @@ function ns.Build()
     local find = iconButton(tools, "?", "Search this tab", function() ns.ToggleSearch() end,
         "Interface\\Common\\UI-Searchbox-Icon", 12)
     find:SetPoint("RIGHT", copy, "LEFT", -2, 0)
+    -- the trade board: who offers which service in city chat this session (TradeBoard.lua)
+    local tradeBtn = iconButton(tools, "T", "Trade board: who offers or asks for enchants, transmutes, lockboxes, portals, summons and more in city chat, since you logged in (/vtrade)",
+        function() if ns.TradeBoardToggle then ns.TradeBoardToggle() end end)
+    tradeBtn:SetPoint("RIGHT", find, "LEFT", -2, 0)
+    W.tradeBtn = tradeBtn
     -- » : the tabs that don't fit the width
     local more = iconButton(header, "\194\187", "More tabs", function(self)
         if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
@@ -698,3 +703,32 @@ function ns.TabLines(limit)
     end
     return out, tab.label
 end
+
+-- Read-only hooks for the all-in-one VoidHub window (2026-11-24): the hub's Chat settings page changes the same
+-- settings the gear menu does, the same way (whisper tabs off clears the person tabs, as the menu does).
+_G.VoidChatHub = {
+    DB = db,
+    Toggle = function(key, on)
+        local d = db()
+        d[key] = on and true or false
+        if key == "whisperTabs" then
+            if not d.whisperTabs then
+                for _, p in ipairs(people) do unread[p.key] = nil end
+                wipe(people)
+                if type(d.tab) == "string" and d.tab:find("^who:") then ns.SelectTab("whisper") end
+            end
+            ns.LayoutTabs()
+        end
+        ns.Redraw()
+    end,
+    SetFont = function(n) db().font = n; ns.Redraw() end,
+    SetBg = function(v) db().bg = v; ns.ApplyLook() end,
+    SetHideBlizzard = function(on) db().hideBlizzard = on and true or false; ReloadUI() end,
+    ResetSpot = function()
+        local d = db()
+        if ns.MoveReset then ns.MoveReset(W.frame) end
+        d.w, d.h = DEFAULTS.w, DEFAULTS.h
+        if W.frame then W.frame:SetSize(d.w, d.h) end
+        ns.LayoutTabs(); ns.Redraw()
+    end,
+}

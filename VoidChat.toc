@@ -1,8 +1,8 @@
 ## Interface: 120105, 16001
 ## Title: |cff00c7ffVoidChat|r
-## Notes: A cleaner chat window: tabs, copy any line, search, one tab per whisper, and all Void addon lines in their own tab
+## Notes: A cleaner chat window: tabs, copy any line, search, one tab per whisper, a trade board of who offers which service, and all Void addon lines in their own tab
 ## Author: Vede
-## Version: 0.1.2
+## Version: 0.2.0
 ## SavedVariables: VoidChatUIDB
 ## SavedVariablesPerCharacter: VoidChatCharDB
 ## IconTexture: Interface\Icons\INV_Letter_15
@@ -14,3 +14,6 @@ Tabs.lua
 Window.lua
 Copy.lua
 Hide.lua
+TradeData.lua
+Trade.lua
+TradeBoard.lua

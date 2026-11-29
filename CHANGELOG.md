@@ -1,5 +1,9 @@
 # VoidChat Changelog
 
+## 0.2.0 — 2026-11-29
+
+- **New: Trade board.** City chat moves too fast to find who was doing lockboxes, who transmutes Arcanite or who has Crusader. The trade board remembers every offer and request in Trade, General, LookingForGroup and world channels since you logged in, sorted into services: enchants by slot, transmutes (Arcanite, Legionite...), lockboxes, portals and summons with where to, mage food and water, crafting, layer invites, boosts, buying and selling. One row per person with how long ago, what they offer or ask for, and where they said they are. Click to whisper, search any post, watch a service for a sound when someone offers it. Open it with the **T** button on the chat window or `/vtrade`. Nothing about other players is saved to disk.
+
 ## 0.1.2 — 2026-11-22
 
 - **Right-click a name for the player menu.** Right-clicking someone's name in the VoidChat window (General, Trade, any channel or whisper) did nothing; it now opens the game's player menu: Whisper, Invite, Target, Ignore and the rest, like Blizzard's chat.
