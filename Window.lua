@@ -732,3 +732,53 @@ _G.VoidChatHub = {
         ns.LayoutTabs(); ns.Redraw()
     end,
 }
+
+----------------------------------------------------------------------
+-- "Invite to Guild" on a player's name (the user, 2026-11-30: "can we add something in chat where i can right click
+-- and invite to guild"; a typed /ginvite had missed a name with an accent, "Rédbullgives"). Blizzard's own Guild
+-- Invite entry is only in the guild window's menu; this adds it to the chat-name menu (MENU_UNIT_FRIEND: VoidChat's
+-- and Blizzard's chat) the supported way, Menu.ModifyMenu. Only when your rank can invite, and not for someone already
+-- in your guild. The name is the chat line's own, accents and all.
+----------------------------------------------------------------------
+local function inMyGuild(name)
+    if not (IsInGuild and IsInGuild() and GetNumGuildMembers and GetGuildRosterInfo) then return false end
+    local function bare(n) return (n:gsub("%-.*$", "")):lower() end   -- no realm (Forever's realm names are unreliable)
+    local want = bare(name)
+    for i = 1, (GetNumGuildMembers()) or 0 do
+        local n = GetGuildRosterInfo(i)
+        if type(n) == "string" and not ns.Secret(n) and bare(n) == want then
+            return true
+        end
+    end
+    return false
+end
+
+-- the roster can still be empty right after login, so guildmates would look like strangers (Codex 11-30): ask the
+-- game for it once at login (C_GuildInfo.GuildRoster is open on Forever, checked in game 11-30)
+do
+    local rosterAsk = CreateFrame("Frame")
+    rosterAsk:RegisterEvent("PLAYER_LOGIN")
+    rosterAsk:SetScript("OnEvent", function(self)
+        self:UnregisterAllEvents()
+        local ask = (C_GuildInfo and C_GuildInfo.GuildRoster) or _G.GuildRoster
+        if ask and IsInGuild and IsInGuild() then ask() end
+    end)
+end
+
+if Menu and Menu.ModifyMenu then
+    Menu.ModifyMenu("MENU_UNIT_FRIEND", function(_, root, ctx)
+        if not (CanGuildInvite and CanGuildInvite()) then return end
+        local name = type(ctx) == "table" and ctx.name
+        if type(name) ~= "string" or ns.Secret(name) or name == "" then return end
+        if UnitName and name == UnitName("player") then return end
+        if inMyGuild(name) then return end
+        root:CreateDivider()
+        -- NOT C_GuildInfo.Invite: it's protected on WoW Forever (BugGrabber 11-30: "[ADDON_ACTION_FORBIDDEN] AddOn
+        -- 'VoidChat' tried to call the protected function 'Invite()'", nothing sent). Only the player's own /ginvite works,
+        -- so the chat box opens with "/ginvite <full name>" typed and Enter sends it (the name has two parts on Forever).
+        root:CreateButton("Invite to Guild", function()
+            local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or _G.ChatFrame_OpenChat
+            if open then open("/ginvite " .. name, _G.DEFAULT_CHAT_FRAME) end
+        end)
+    end)
+end

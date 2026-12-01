@@ -1,5 +1,9 @@
 # VoidChat Changelog
 
+## 0.2.1 — 2026-11-30
+
+- **Invite to Guild on a player's name:** right-click a name in chat (VoidChat's or Blizzard's) and pick Invite to Guild: your chat box opens with "/ginvite" and their full name already typed, accents and all; press Enter to send it. WoW Forever doesn't let addons send guild invites themselves, so the last step stays yours. Only shown when your guild rank can invite, and never on someone already in your guild.
+
 ## 0.2.0 — 2026-11-29
 
 - **New: Trade board.** City chat moves too fast to find who was doing lockboxes, who transmutes Arcanite or who has Crusader. The trade board remembers every offer and request in Trade, General, LookingForGroup and world channels since you logged in, sorted into services: enchants by slot, transmutes (Arcanite, Legionite...), lockboxes, portals and summons with where to, mage food and water, crafting, layer invites, boosts, buying and selling. One row per person with how long ago, what they offer or ask for, and where they said they are. Click to whisper, search any post, watch a service for a sound when someone offers it. Open it with the **T** button on the chat window or `/vtrade`. Nothing about other players is saved to disk.
