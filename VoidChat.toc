@@ -2,7 +2,7 @@
 ## Title: |cff00c7ffVoidChat|r
 ## Notes: A cleaner chat window: tabs, copy any line, search, one tab per whisper, a trade board of who offers which service, and all Void addon lines in their own tab
 ## Author: Vede
-## Version: 0.2.1
+## Version: 0.2.2
 ## SavedVariables: VoidChatUIDB
 ## SavedVariablesPerCharacter: VoidChatCharDB
 ## IconTexture: Interface\Icons\INV_Letter_15
@@ -12,6 +12,7 @@ Text.lua
 Capture.lua
 Tabs.lua
 Window.lua
+Combat.lua
 Copy.lua
 Hide.lua
 TradeData.lua

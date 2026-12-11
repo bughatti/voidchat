@@ -89,7 +89,8 @@ local function leftRow(i)
     r.bell.t:SetText("!")
     r.bell:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(watching(r.watchKey) and "Watching: a sound and a chat line when someone offers this" or "Watch: a sound and a chat line when someone offers this", 1, 1, 1, true)
+        local what = (r.watchKey or ""):find("^raid") and "a group posts LFM for this" or "someone offers this"
+        GameTooltip:AddLine((watching(r.watchKey) and "Watching" or "Watch") .. ": a sound and a chat line when " .. what, 1, 1, 1, true)
         GameTooltip:Show()
     end)
     r.bell:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -103,6 +104,7 @@ local function drawLeft()
     local items = { { label = "Everything", group = nil, key = nil, n = 0, top = true } }
     for _, n in pairs(g) do items[1].n = items[1].n + n end
     for _, grp in ipairs(D.GROUPS) do
+      if not grp.forever or Trade.raids then          -- raid groups: WoW Forever only
         items[#items + 1] = { label = grp.label, group = grp.key, n = g[grp.key] or 0, watch = grp.key }
         if view.group == grp.key then
             local seen = {}
@@ -116,6 +118,7 @@ local function drawLeft()
                 items[#items + 1] = { label = "   " .. Trade.byKey.ench_other.label, group = "enchant", key = "ench_other", n = s.ench_other or 0, watch = "ench_other", sub = true }
             end
         end
+      end
     end
     for i, it in ipairs(items) do
         local r = leftRow(i)
@@ -195,7 +198,14 @@ local function listRow(i)
             GameTooltip:AddLine(classColor(d.class) .. d.name .. "|r  |cff8c8c9e" .. ago(d.t) .. " ago, " .. (d.channel or "") .. (d.layer and (", " .. d.layer) or "") .. "|r")
             GameTooltip:AddLine(ns.Plain(d.text) or "", 1, 1, 1, true)
         else
-            GameTooltip:AddLine(classColor(d.class) .. d.name .. "|r  " .. (d.ask and "|cffff9944asks for|r " or "|cff66ff66offers|r ") .. d.label)
+            if d.raidKind then
+                GameTooltip:AddLine(classColor(d.class) .. d.name .. "|r  " .. (d.raidKind == "LFG" and "|cffff9944looks for a group:|r " or "|cff66ff66is filling a group:|r ") .. d.label)
+                if d.roles and #d.roles > 0 then
+                    GameTooltip:AddLine((d.raidKind == "LFG" and "Plays: " or "Wants: ") .. table.concat(d.roles, ", "), 0.6, 0.85, 1)
+                end
+            else
+                GameTooltip:AddLine(classColor(d.class) .. d.name .. "|r  " .. (d.ask and "|cffff9944asks for|r " or "|cff66ff66offers|r ") .. d.label)
+            end
             GameTooltip:AddLine(ns.Plain(d.text) or "", 1, 1, 1, true)
             GameTooltip:AddLine(("Posted %d time%s, first %s ago, last %s ago, in %s%s"):format(d.count, d.count == 1 and "" or "s",
                 ago(d.first), ago(d.last), d.channel or "?", d.layer and (", " .. d.layer) or ""), 0.6, 0.6, 0.65, true)
@@ -306,6 +316,11 @@ local function drawList()
             r.age:SetText("|cff8c8c9e" .. ago(d.last) .. "|r")
             r.who:SetText(classColor(d.class) .. d.name .. "|r" .. (d.count > 1 and ("|cff8c8c9e x" .. d.count .. "|r") or ""))
             local what = (d.ask and "|cffff9944LF|r " or "|cff66ff66" .. "|r") .. d.label
+            if d.raidKind then
+                -- "LFM Onyxia's Lair (tank, heal)": what the post says, nothing more (no raid size is known)
+                what = (d.raidKind == "LFG" and "|cffff9944LFG|r " or "|cff66ff66LFM|r ") .. d.label
+                    .. ((d.roles and #d.roles > 0) and (" |cff99ccff(" .. table.concat(d.roles, ", ") .. ")|r") or "")
+            end
             if d.places then what = what .. " |cff99ccff" .. table.concat(d.places, "/") .. "|r" end
             r.what:SetText(what)
             r.msg:SetText((d.where and ("|cff99ccff[" .. d.where .. "]|r ") or "") .. (ns.Plain(d.text) or ""))
@@ -316,8 +331,9 @@ local function drawList()
     local total = 0
     for _, d in ipairs(items) do if not d.header then total = total + 1 end end
     B.status:SetText(total == 0 and (view.q and "Nothing this session with those words." or "Nobody yet this session. It fills as people post in Trade, General and LFG.")
-        or ("%d this session%s  |cff8c8c9e(kept %d min after their last post; never saved)|r"):format(total,
-            view.scroll > 0 and (", from " .. (view.scroll + 1)) or "", D.KEEP_MIN))
+        or ("%d this session%s  |cff8c8c9e(kept %d min after their last post%s; never saved)|r"):format(total,
+            view.scroll > 0 and (", from " .. (view.scroll + 1)) or "", D.KEEP_MIN,
+            Trade.raids and (", raid groups " .. D.RAID_KEEP_MIN) or ""))
 end
 
 function ns.TradeBoardRedraw(force)

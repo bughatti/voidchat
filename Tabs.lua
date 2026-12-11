@@ -95,6 +95,9 @@ end
 ----------------------------------------------------------------------
 -- The tab list
 ----------------------------------------------------------------------
+-- the Combat Log tab (Combat.lua): Blizzard's combat log lines, in their own list
+local function combatTab() return { key = "combat", label = "Combat Log", show = {}, combat = true } end
+
 function ns.DefaultTabs(voidInAll)
     local every = {}
     for _, g in ipairs(ns.GROUPS) do every[g.key] = true end
@@ -107,6 +110,7 @@ function ns.DefaultTabs(voidInAll)
         { key = "channel", label = "Trade",   show = {}, ch = { Trade = true, ["Trade (Services)"] = true } },
         { key = "loot",    label = "Loot",    show = { loot = true } },
         { key = "void",    label = "Void",    show = { void = true } },
+        combatTab(),
     }
 end
 
@@ -129,9 +133,17 @@ function ns.CheckTabs(d)
         end
     end
     if #d.tabs == 0 then d.tabs = ns.DefaultTabs() end
+    -- 0.2.2: the Combat Log tab joins a saved tab list once (hide it and it stays hidden)
+    if not d.combatTabAdded then
+        d.combatTabAdded = true
+        local has = false
+        for _, t in ipairs(d.tabs) do if t.combat then has = true end end
+        if not has then d.tabs[#d.tabs + 1] = combatTab() end
+    end
 end
 
 function ns.TabShows(tab, line)
+    if tab.combat then return false end   -- it draws from its own list (Combat.lua)
     local g = ns.GroupOf(line)
     if g == "channel" then
         return tab.allCh == true or (tab.ch ~= nil and line.channel ~= nil and tab.ch[line.channel] == true)
@@ -141,7 +153,7 @@ end
 
 -- Does the tab pick anything at all? (an empty new tab says how to fill it)
 function ns.TabPicksNothing(tab)
-    if tab.who then return false end
+    if tab.who or tab.combat then return false end
     if tab.allCh then return false end
     for _, v in pairs(tab.show or {}) do if v then return false end end
     for _, v in pairs(tab.ch or {}) do if v then return false end end
@@ -249,8 +261,7 @@ end
 function ns.ResetTabs()
     local d = ns.DB()
     d.tabs = ns.DefaultTabs()
-    d.tab = "all"
-    refresh()
+    ns.SelectTab("all")   -- (also turns the combat log feed off when that tab was open)
 end
 
 ----------------------------------------------------------------------
@@ -298,7 +309,7 @@ function ns.TabMenu(owner, tab)
         root:CreateButton("Rename...", function()
             ns.AskName("Rename the tab:", tab.label, function(name) tab.label = name; refresh() end)
         end)
-        fillShows(root:CreateButton("What it shows"), tab)
+        if not tab.combat then fillShows(root:CreateButton("What it shows"), tab) end
         local function move(dir)
             local a = indexOf(tab)
             local b = a and neighbour(a, dir)

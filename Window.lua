@@ -83,8 +83,11 @@ local function inTab(tab, line)
     return ns.TabShows(tab, line)
 end
 
+-- the lines a tab draws from: the Combat Log tab has its own list (Combat.lua)
+local function source(tab) return tab.combat and ns.combat or ns.lines end
+
 local function matches(tab, line)
-    if not inTab(tab, line) then return false end
+    if not tab.combat and not inTab(tab, line) then return false end
     if query then
         if line.secret then return false end
         local p = line.plain
@@ -117,7 +120,7 @@ local function row(i)
 end
 
 local function stamp(line)
-    if not db().stamps then return nil end
+    if not db().stamps or not line.t then return nil end
     return "|cff808080" .. date("%H:%M", line.t) .. "|r "
 end
 
@@ -131,7 +134,7 @@ function ns.Redraw()
     local maxRows = math.floor((W.body:GetHeight() - PAD) / (size + GAP)) + 1
 
     -- never scroll past the oldest line
-    local L = ns.lines
+    local L = source(tab)
     local total = 0
     for i = 1, #L do if matches(tab, L[i]) then total = total + 1 end end
     offset = math.max(0, math.min(offset, total - 1))   -- (long wrapped lines: every one reachable)
@@ -192,6 +195,7 @@ function ns.Redraw()
     end
     W.empty:SetShown(#picked == 0)
     W.empty:SetText(query and "No line matches your search."
+        or (tab.combat and "Your combat log shows here: what you do and what happens to you.")
         or (ns.TabPicksNothing(tab) and "This tab shows nothing yet: right-click it and pick what it shows.")
         or "Nothing here yet.")
 end
@@ -276,8 +280,22 @@ function ns.SelectTab(key)
     db().tab = t.key
     unread[t.key] = nil
     offset, newBelow = 0, 0
+    if ns.CombatTabShown then ns.CombatTabShown(t.combat == true) end
     ns.LayoutTabs()
     ns.Redraw()
+end
+function ns.ActiveTab() return tabByKey(db().tab) end
+
+-- a combat log line came in (Combat.lua): keep the view still while scrolled up; redraw at most 10 times a second
+local combatQueued = false
+function ns.CombatLineAdded(older, line)
+    local tab = tabByKey(db().tab)
+    if not tab.combat then return end
+    -- (only a line the open search shows moves the view: Codex Sol 12-04)
+    if offset > 0 and older == false and line and matches(tab, line) then offset = offset + 1; newBelow = newBelow + 1 end
+    if combatQueued then return end
+    combatQueued = true
+    C_Timer.After(0.1, function() combatQueued = false; ns.Redraw() end)
 end
 
 local function whisperTab(who)
@@ -694,8 +712,9 @@ end
 function ns.TabLines(limit)
     local tab = tabByKey(db().tab)
     local out = {}
-    for i = #ns.lines, 1, -1 do
-        local line = ns.lines[i]
+    local L = source(tab)
+    for i = #L, 1, -1 do
+        local line = L[i]
         if matches(tab, line) then
             table.insert(out, 1, line)
             if #out >= limit then break end

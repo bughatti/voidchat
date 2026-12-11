@@ -79,7 +79,7 @@ end
 local function plainLine(line)
     local p = ns.Plain(line.text)
     if not p then return nil end
-    if ns.DB().stamps then p = date("%H:%M", line.t) .. " " .. p end
+    if ns.DB().stamps and line.t then p = date("%H:%M", line.t) .. " " .. p end
     return p
 end
 
